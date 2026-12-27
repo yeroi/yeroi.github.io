@@ -11,27 +11,24 @@ function el(tag,txt,cls){const n=document.createElement(tag);if(txt)n.textConten
 function tile(name,desc,meta,url,folder){const n=el(url?'a':'article',null,folder?'tile folder':'tile');if(url){n.href=url;if(!folder){n.target='_blank';n.rel='noopener noreferrer'}}n.append(el('h3',name),el('p',desc),el('span',meta,'meta'));return n}
 function all(){const map=new Map(ports.map(r=>[r.name.toLowerCase(),r]));repos.forEach(r=>map.set(r.name.toLowerCase(),r));return [...map.values()].filter(r=>!hidden.test(r.name))}
 const repoTile=r=>tile(isSlendy(r)?pretty(r.name):r.name,r.description||words[lang].unknown,r.language||'—',r.html_url);
-function folders(){const list=all(),slendy=list.filter(isSlendy).sort((a,b)=>ports.findIndex(p=>p.name===a.name)-ports.findIndex(p=>p.name===b.name)),tools=list.filter(isTool);
-const signer=tools.some(r=>/sign/i.test(r.name))?[]:[{name:'PKG Signer',description:T('Firma PKG de desarrollo para PS3 con HEN (Windows).','Signs development PKGs for PS3 HEN (Windows).'),meta:T('En desarrollo','In development')}];
-return {'projects':{title:words[lang].projects,dirs:[['projects/ps3',T('Ports de PS3','PS3 ports'),slendy.length],['projects/tools',T('Herramientas','Tools'),tools.length+signer.length]]},
-'projects/ps3':{title:T('Ports de PS3','PS3 ports'),dirs:[['projects/ps3/slendytubbies',T('Ports Slendytubbies','Slendytubbies ports'),slendy.length]]},
-'projects/ps3/slendytubbies':{title:T('Ports Slendytubbies','Slendytubbies ports'),repos:slendy},
-'projects/tools':{title:T('Herramientas','Tools'),repos:tools,extra:signer},}}
+function folder(id,title,count,children){const d=el('details',null,'project-group');d.id=id;d.open=!!$(id)?.open;const s=el('summary',title);s.append(el('span',String(count),'count'));d.append(s,...children);return d}
+function grid(items){const g=el('div',null,'grid');g.append(...items);if(!items.length)g.append(el('p',loaded||error?words[lang].empty:words[lang].loading,'muted'));return g}
 let current='';
-function render(){const t=words[lang];document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(n=>n.textContent=t[n.dataset.t]);$('language').textContent=lang==='es'?'EN':'ES';
+function render(){const t=words[lang];document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(n=>n.textContent=t[n.dataset.t]);$('language').textContent=lang==='es'?'EN':'ES';$('back').textContent=T('← Volver','← Back');
 if(profile){const name=profile.name||profile.login;$('name').textContent=$('brand').textContent=name;$('avatar').src=profile.avatar_url;$('bio').textContent=profile.bio||t.intro;$('location').textContent=profile.location||'';$('stats').textContent=`${profile.followers} ${t.followers} · ${profile.public_repos} ${t.public}`}
-const counts={};all().forEach(r=>{if(r.language)counts[r.language]=(counts[r.language]||0)+1});$('languages').replaceChildren(...Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([l,c])=>el('span',`${l} · ${c}`,'chip')));
-const hash=location.hash.slice(1),inside=hash==='projects'||hash.startsWith('projects/');$('home-view').hidden=inside;$('projects-view').hidden=!inside;if(!inside)return;
-const tree=folders(),path=tree[hash]?hash:'projects',node=tree[path];
-const parts=path.split('/'),crumbs=[el('a',T('Inicio','Home'))];crumbs[0].href='#home';
-parts.forEach((_,i)=>{const p=parts.slice(0,i+1).join('/'),a=el('a',tree[p].title);a.href='#'+p;if(p===path)a.setAttribute('aria-current','page');crumbs.push(el('span','/'),a)});$('crumbs').replaceChildren(...crumbs);
-$('folder-title').textContent=node.title;$('search').hidden=!node.repos;$('search').placeholder=t.search;$('search').setAttribute('aria-label',t.search);
-const q=node.repos?$('search').value.toLowerCase():'',has=s=>s.toLowerCase().includes(q);
-const items=node.dirs?node.dirs.map(([p,n,c])=>tile(n,`${c} ${c===1?T('elemento','item'):T('elementos','items')}`,T('Abrir carpeta','Open folder'),'#'+p,true)):[...(node.extra||[]).filter(x=>has(x.name)).map(x=>tile(x.name,x.description,x.meta)),...node.repos.filter(r=>has(r.name+' '+(r.description||''))).map(repoTile)];
-if(!items.length)items.push(el('p',loaded||error?t.empty:t.loading,'muted'));$('explorer').replaceChildren(...items);$('status').textContent=error?t.error:''}
-function route(){const hash=location.hash.slice(1),inside=hash.startsWith('projects');$('search').value='';render();
-if(inside){const back=current.startsWith(hash+'/'),view=$('projects-view');view.classList.remove('from-right','from-left');void view.offsetWidth;view.classList.add(back?'from-left':'from-right');scrollTo({top:0,behavior:'instant'});if(current)$('folder-title').focus({preventScroll:true})}
-else if(current.startsWith('projects')){$(hash)?.scrollIntoView()}current=hash||'home'}
+const list=all(),counts={};list.forEach(r=>{if(r.language)counts[r.language]=(counts[r.language]||0)+1});$('languages').replaceChildren(...Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([l,c])=>el('span',`${l} · ${c}`,'chip')));
+const order=r=>ports.findIndex(p=>p.name===r.name),slendy=list.filter(isSlendy).sort((a,b)=>order(a)-order(b)),tools=list.filter(isTool).map(repoTile);
+if(!list.some(r=>isTool(r)&&/sign/i.test(r.name)))tools.unshift(tile('PKG Signer',T('Firma PKG de desarrollo para PS3 con HEN (Windows).','Signs development PKGs for PS3 HEN (Windows).'),T('En desarrollo','In development')));
+$('explorer').replaceChildren(
+folder('f-tools',T('Herramientas','Tools'),tools.length,[grid(tools)]),
+folder('f-ps3',T('Ports de PS3','PS3 ports'),1,[folder('f-slendy',T('Ports Slendytubbies','Slendytubbies ports'),slendy.length,[grid(slendy.map(repoTile))])]));
+$('status').textContent=error?t.error:''}
+function route(){const hash=location.hash.slice(1),inside=hash.startsWith('projects'),was=current.startsWith('projects');$('home-view').hidden=inside;$('projects-view').hidden=!inside;
+const view=inside?$('projects-view'):$('home-view');view.classList.remove('from-right','from-left');
+if(inside!==was){if(current){void view.offsetWidth;view.classList.add(inside?'from-right':'from-left')}
+if(inside){document.querySelectorAll('#explorer details').forEach(d=>d.open=false);scrollTo({top:0,behavior:'instant'});if(current)$('folder-title').focus({preventScroll:true})}
+else $(hash)?.scrollIntoView()}
+current=hash||'home'}
 async function api(path){const r=await fetch('https://api.github.com'+path,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw Error(r.status);return r.json()}
 async function init(){try{const cached=JSON.parse(localStorage.getItem('yeroi-data')||'null');if(cached){profile=cached.profile;repos=cached.repos;render()}}catch{}try{profile=await api('/users/'+user);render();let all=[];for(let page=1;;page++){const batch=await api(`/users/${user}/repos?per_page=100&page=${page}&sort=updated`);all.push(...batch);if(batch.length<100)break}repos=all;loaded=true;try{localStorage.setItem('yeroi-data',JSON.stringify({profile,repos}))}catch{}}catch{error=true}render()}
-$('language').onclick=()=>{lang=lang==='es'?'en':'es';localStorage.setItem('portfolio-language',lang);render()};$('search').oninput=render;addEventListener('hashchange',route);$('year').textContent=new Date().getFullYear();route();init();
+$('language').onclick=()=>{lang=lang==='es'?'en':'es';localStorage.setItem('portfolio-language',lang);render()};addEventListener('hashchange',route);$('year').textContent=new Date().getFullYear();render();route();init();
