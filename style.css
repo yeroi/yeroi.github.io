@@ -12,3 +12,4 @@
 @media(prefers-reduced-motion:reduce){.from-right,.from-left{animation:none}}
 
 #projects-view>.secondary{display:inline-block}#explorer .project-group summary .count{float:right;font-size:14px;color:var(--muted)}#explorer .grid{margin-bottom:0}
+header nav a[href="#projects"]{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:750;padding:8px 18px;border:1px solid #ffffff30;border-radius:10px;background:#ffffff0b}
