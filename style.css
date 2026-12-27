@@ -3,3 +3,10 @@
 .project-group{border:1px solid #ffffff20;border-radius:16px;padding:18px;margin:0 0 18px;background:#1b172d80}.project-group summary{cursor:pointer;font-size:21px;font-weight:750;color:var(--ink);padding:4px 0 12px}.project-group .project-group{margin:8px 0 0;background:#100d2066}.project-group .grid{margin:8px 0 0}.project-group .project-group summary{font-size:18px;color:var(--accent)}
 
 .tools-section{margin:32px 0 42px}.tools-section .grid{margin-bottom:0}
+
+[hidden]{display:none!important}main{overflow-x:clip}#projects-view{min-height:75vh;padding-top:32px}#projects-view input{margin-bottom:20px}
+#crumbs{flex-wrap:wrap;gap:10px;color:var(--muted);font-size:14px}#crumbs a[aria-current]{color:var(--accent)}
+.folder{position:relative;margin-top:14px;border-top-left-radius:0;min-height:150px}.folder::before{content:"";position:absolute;left:-1px;bottom:100%;width:42%;height:14px;background:#211a36;border:1px solid #ffffff17;border-bottom:0;border-radius:10px 14px 0 0}
+.from-right{animation:from-right .35s ease-out}.from-left{animation:from-left .35s ease-out}
+@keyframes from-right{from{transform:translateX(100%);opacity:0}}@keyframes from-left{from{transform:translateX(-100%);opacity:0}}
+@media(prefers-reduced-motion:reduce){.from-right,.from-left{animation:none}}
